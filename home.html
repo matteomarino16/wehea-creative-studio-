@@ -34,6 +34,13 @@
   <script type="module" src="room.js"></script>
 </head>
 <body class="w-home">
+  <script>
+    // double-clicking the file (file://) blocks the 3D modules: say so instead of showing a black page
+    if (location.protocol === 'file:') document.addEventListener('DOMContentLoaded', () => {
+      const l = document.querySelector('.room-loader .w-label')
+      if (l) l.textContent = 'Open the site from a web server (e.g. http://localhost:8123/home.html), not by double-clicking the file.'
+    })
+  </script>
   <header class="w-header">
     <a class="w-logo" href="index.html" aria-label="Wehea Creative Studio"><img src="tex-logo.png" alt="Wehea Creative Studio" width="924" height="350"></a>
   </header>
