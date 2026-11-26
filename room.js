@@ -60,7 +60,12 @@ const envTex = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture
 initKit({ renderer, envTex, LOW, reduceMotion })
 
 let composer = null
-if (!LOW) {
+// Safari (Mac and iPhone) renders the bloom chain's half-float, multisampled buffers as a black frame:
+// there we draw the scene directly; the neon keeps the glow painted into its texture.
+const isSafari = /^((?!chrome|chromium|android|crios|fxios|edg).)*safari/i.test(navigator.userAgent)
+const gl2 = renderer.capabilities.isWebGL2
+const floatOK = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float')
+if (!LOW && !isSafari && gl2 && floatOK) {
   const rt = new THREE.WebGLRenderTarget(2, 2, { samples: 2, type: THREE.HalfFloatType })
   composer = new EffectComposer(renderer, rt)
   composer.addPass(new RenderPass(scene, camera))
