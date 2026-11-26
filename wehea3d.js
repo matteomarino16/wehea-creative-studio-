@@ -345,9 +345,8 @@ function garmentMaterial(tex, normalTex, u) {
     roughness: 0.82,
     metalness: 0,
   }
-  const mat = LOW
-    ? new THREE.MeshStandardMaterial(params)
-    : new THREE.MeshPhysicalMaterial({ ...params, sheen: 0.12, sheenRoughness: 0.8, sheenColor: new THREE.Color(0x9a948c), specularIntensity: 0.35 })
+  // standard material: the physical 'sheen' cost a lot of GPU for very little difference
+  const mat = new THREE.MeshStandardMaterial(params)
   mat.onBeforeCompile = (shader) => {
     addCloth(shader, u)
     // the back of the plane reads as the dark inside of the garment

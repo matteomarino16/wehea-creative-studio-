@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "wehea",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8123",
+        "--directory",
+        "/Users/matteomarino/SITI/wehea 3D/wehea creative studio "
+      ],
+      "port": 8123
+    }
+  ]
+}

@@ -35,38 +35,8 @@
 </head>
 <body class="w-home">
   <header class="w-header">
-    <a class="w-wordmark" href="home.html" aria-label="Wehea Creative Studio, home">Wehea</a>
-    <nav class="w-nav-inline" aria-label="Main"><a href="showroom.html">Showroom</a><a href="collezioni.html">Archive</a><a href="requests.html">Requests</a></nav>
-    <div class="w-actions">
-      <button class="w-button" type="button" data-search-open aria-expanded="false" aria-controls="w-search">Search</button>
-      <button class="w-button" type="button" data-menu-open aria-expanded="false" aria-controls="w-menu">Menu</button>
-    </div>
+    <a class="w-logo" href="index.html" aria-label="Wehea Creative Studio"><img src="tex-logo.png" alt="Wehea Creative Studio" width="924" height="350"></a>
   </header>
-  <div class="w-search" id="w-search" hidden>
-    <form action="collezioni.html" method="get" role="search">
-      <input type="search" name="q" placeholder="Search pieces..." aria-label="Search pieces" autocomplete="off">
-      <ul class="w-suggest"></ul>
-    </form>
-  </div>
-  <div class="w-menu" id="w-menu" role="dialog" aria-modal="true" aria-label="Menu" hidden>
-    <div class="w-menu-top">
-      <a class="w-wordmark" href="home.html">Wehea</a>
-      <button class="w-button" type="button" data-menu-close>Close</button>
-    </div>
-    <nav aria-label="Site">
-      <a class="w-menu-link" style="--i:0" href="home.html" aria-current="page"><small>01</small>Atelier</a>
-      <a class="w-menu-link" style="--i:1" href="showroom.html"><small>02</small>Showroom</a>
-      <a class="w-menu-link" style="--i:2" href="collezioni.html"><small>03</small>Archive</a>
-      <a class="w-menu-link" style="--i:3" href="requests.html"><small>04</small>Requests</a>
-      <a class="w-menu-link" style="--i:4" href="memberhome.html"><small>05</small>Member</a>
-      <a class="w-menu-link" style="--i:5" href="link.html"><small>06</small>Links</a>
-    </nav>
-    <div class="w-menu-foot w-label">
-      <span>Wehea Creative Studio / Handcrafted in Apulia</span>
-      <a href="faq.html">FAQ</a>
-      <a href="https://www.instagram.com/weheacreativestudio/" target="_blank" rel="noopener noreferrer">Instagram</a>
-    </div>
-  </div>
 
   <main class="w-main">
     <section class="room" id="room" aria-label="Wehea atelier, 3D room">
@@ -74,7 +44,7 @@
         <canvas id="room-canvas" tabindex="0" aria-label="The Wehea atelier: looks on the rail to the left, Wehea c/o Bolla to the right, the neon sign at the back. Click a wall or a look to enter."></canvas>
         <div class="room-loader" aria-hidden="true">
           <div style="text-align:center">
-            <img src="logo3.gif" alt="" style="width: 140px; margin: 0 auto">
+            <img src="logo3.gif" alt="" class="room-loader-logo">
             <div class="room-loader-bar"><span id="room-progress"></span></div>
             <div class="w-label" style="margin-top: 14px">Turning the lights on</div>
           </div>
@@ -85,9 +55,10 @@
           <div class="room-center">
             <h1 class="w-label" style="margin:0">Explore the collection</h1>
             <div class="room-tabs">
-              <a class="w-button w-button--accent" href="showroom.html?c=street-tailoring" data-room-enter="street-tailoring">Street Tailoring</a>
-              <a class="w-button" href="showroom.html?c=bolla" data-room-enter="bolla">Wehea c/o Bolla</a>
-              <a class="w-button" href="showroom.html" data-room-enter="all">All pieces</a>
+              <a class="w-button w-button--accent" href="#street-tailoring" data-room-enter="street-tailoring">Street Tailoring</a>
+              <a class="w-button" href="#bolla" data-room-enter="bolla">Wehea c/o Bolla</a>
+              <a class="w-button" href="#all" data-room-enter="all">All pieces</a>
+              <a class="w-button" href="#film" data-room-enter="film">&#9654; Sfilata Bolla</a>
             </div>
             <span class="room-scrollhint w-label">Drag to look around · scroll to walk in</span>
           </div>
@@ -95,6 +66,13 @@
         </div>
       </div>
       <div class="room-hover" id="room-hover" hidden></div>
+      <div class="room-film" id="room-film" role="dialog" aria-modal="true" aria-label="Sfilata Bolla" hidden>
+        <div class="room-film-top">
+          <span class="w-label">Sfilata Bolla &middot; Wehea c/o Bolla</span>
+          <button type="button" class="w-button" id="room-film-close">Close &times;</button>
+        </div>
+        <video id="room-film-video" src="herovideo.mp4" controls playsinline preload="none"></video>
+      </div>
       <p class="room-credit">Web by <a href="https://www.instagram.com/_matteomarino/" target="_blank" rel="noopener noreferrer">Matteo Marino</a></p>
     </section>
   </main>

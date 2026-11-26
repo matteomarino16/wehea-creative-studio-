@@ -573,3 +573,42 @@ html:has(body.w-home), body.w-home { height: 100%; overflow: hidden; overscroll-
 .room-credit a:hover { color: var(--accent-hot); border-color: var(--accent); }
 .room-ui, .room-wallbar { padding-bottom: max(34px, calc(env(safe-area-inset-bottom) + 24px)); }
 @media (max-width: 760px) { .room.is-detail .room-credit { display: none; } }
+
+/* Sfilata Bolla: full-screen film with sound */
+.room-film {
+  position: fixed; inset: 0; z-index: 90; display: grid; grid-template-rows: auto 1fr; gap: 14px;
+  padding: max(16px, env(safe-area-inset-top)) clamp(14px, 3vw, 32px) max(16px, env(safe-area-inset-bottom));
+  background: rgba(0, 0, 0, 0.94); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  animation: w-fade 0.45s var(--ease);
+}
+.room-film-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.room-film-top .w-label { color: var(--accent-hot); }
+.room-film video {
+  align-self: center; justify-self: center; width: 100%; max-width: 1400px; max-height: 100%;
+  background: #000; box-shadow: 0 0 60px rgba(229, 38, 44, 0.18);
+}
+
+/* header logo (the real WE mark) */
+.w-logo { display: block; line-height: 0; }
+.w-logo img { height: 30px; width: auto; filter: drop-shadow(0 0 10px rgba(229, 38, 44, 0.35)); transition: filter 0.3s; }
+.w-logo:hover img { filter: drop-shadow(0 0 14px rgba(229, 38, 44, 0.7)); }
+@media (max-width: 760px) { .w-logo img { height: 24px; } }
+
+.room-loader-logo { width: 140px; margin: 0 auto; mix-blend-mode: screen; filter: contrast(1.35) brightness(0.95); }
+@media (max-width: 760px) {
+  .room-spot-text b { font-size: 9px; }
+  .room-tabs { max-width: 340px; }
+}
+@media (max-width: 760px) {
+  .room-spot-text { display: none; }
+  .room-spot { margin: -15px 0 0 -15px; padding: 4px; }
+}
+
+/* the room page: pure black around the scene, no header band */
+body.w-home { background: #000; }
+body.w-home .w-header { background: none; }
+body.w-home .room-sticky, body.w-home .room-loader { background: #000; }
+/* phones: the header logo sits in the middle */
+@media (max-width: 760px) {
+  body.w-home .w-header { justify-content: center; }
+}

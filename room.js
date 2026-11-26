@@ -40,7 +40,8 @@ try {
   stage.classList.add('is-fallback')
   throw e
 }
-renderer.setPixelRatio(Math.min(devicePixelRatio, LOW ? 1.5 : 1.75))
+// retina screens would render 4x the pixels: cap the resolution, the film grain hides the difference
+renderer.setPixelRatio(Math.min(devicePixelRatio, LOW ? 1 : 1.25))
 renderer.outputColorSpace = THREE.SRGBColorSpace
 renderer.toneMapping = THREE.ACESFilmicToneMapping
 renderer.toneMappingExposure = 1.0
@@ -49,7 +50,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap
 renderer.shadowMap.autoUpdate = false // refreshed every other frame in tick()
 
 const scene = new THREE.Scene()
-const BG = new THREE.Color(0x070605)
+const BG = new THREE.Color(0x000000)
 scene.background = BG
 scene.fog = new THREE.Fog(BG, 9, 17)
 
@@ -60,7 +61,7 @@ initKit({ renderer, envTex, LOW, reduceMotion })
 
 let composer = null
 if (!LOW) {
-  const rt = new THREE.WebGLRenderTarget(2, 2, { samples: 4, type: THREE.HalfFloatType })
+  const rt = new THREE.WebGLRenderTarget(2, 2, { samples: 2, type: THREE.HalfFloatType })
   composer = new EffectComposer(renderer, rt)
   composer.addPass(new RenderPass(scene, camera))
   composer.addPass(new UnrealBloomPass(new THREE.Vector2(2, 2), 0.7, 0.6, 1.6))
@@ -71,11 +72,11 @@ function resize() {
   const w = stage.clientWidth, h = window.innerHeight
   renderer.setSize(w, h, false)
   camera.aspect = w / h
-  camera.fov = camera.aspect < 0.8 ? 56 : camera.aspect < 1.2 ? 50 : 40
+  camera.fov = camera.aspect < 0.8 ? 68 : camera.aspect < 1.2 ? 52 : 40
   camera.updateProjectionMatrix()
   // portrait: step back so both walls fit, like a cut-away of the room
   const a = camera.aspect
-  cam.basePos.set(0, a < 0.8 ? 2.0 : 1.8, a < 0.8 ? 4.6 + (0.8 - a) * 9 : a < 1.2 ? 5.4 : 4.6)
+  cam.basePos.set(0, a < 0.8 ? 1.9 : 1.8, a < 0.8 ? 4.4 + (0.8 - a) * 8 : a < 1.2 ? 5.4 : 4.6)
   if (composer) composer.setSize(w, h)
 }
 addEventListener('resize', resize)
@@ -97,7 +98,7 @@ function concreteMat({ repeat = [1, 1], color = 0xa39b91, roughness = 1, normal 
 
 function buildShell() {
   const depth = FRONT_Z - BACK_Z
-  const wallMat = concreteMat({ repeat: [depth / 2.2, H / 2.2] })
+  const wallMat = concreteMat({ repeat: [depth / 2.2, H / 2.2], normal: 0.4 })
   for (const side of [-1, 1]) {
     const wall = new THREE.Mesh(new THREE.PlaneGeometry(depth, H), wallMat)
     wall.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2
@@ -105,7 +106,7 @@ function buildShell() {
     wall.receiveShadow = true
     scene.add(wall)
   }
-  const backMat = concreteMat({ repeat: [HALF_W * 2 / 2.2, H / 2.2] })
+  const backMat = concreteMat({ repeat: [HALF_W * 2 / 2.2, H / 2.2], normal: 0.4 })
   const back = new THREE.Mesh(new THREE.PlaneGeometry(HALF_W * 2, H), backMat)
   back.position.set(0, H / 2, BACK_Z)
   back.receiveShadow = true
@@ -302,6 +303,53 @@ function buildTracks() {
     scene.add(track)
   }
 }
+/* ---------- a soft, visible cone of light (fake volumetric) ---------- */
+const beams = []
+const BEAM_VERT = `
+  uniform float uLen;
+  varying float vAlong;
+  varying vec3 vN;
+  varying vec3 vView;
+  void main() {
+    vAlong = clamp(-position.y / uLen, 0.0, 1.0);   // 0 at the lamp, 1 at the far end
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    vN = normalize(normalMatrix * normal);
+    vView = normalize(-mv.xyz);
+    gl_Position = projectionMatrix * mv;
+  }`
+const BEAM_FRAG = `
+  uniform vec3 uColor;
+  uniform float uStrength;
+  varying float vAlong;
+  varying vec3 vN;
+  varying vec3 vView;
+  void main() {
+    // brightest through the middle of the cone, soft at its edges
+    float core = pow(abs(dot(vN, vView)), 2.2);
+    // strong near the lamp, fading out before it reaches the wall
+    float along = smoothstep(0.0, 0.06, vAlong) * pow(1.0 - vAlong, 1.6);
+    gl_FragColor = vec4(uColor * core * along * uStrength, 1.0);
+  }`
+function beam(pos, target, angle, color) {
+  const dir = new THREE.Vector3().subVectors(target, pos)
+  const len = dir.length() * 0.94
+  const radius = Math.tan(angle) * len * 0.9
+  const geo = new THREE.ConeGeometry(radius, len, 40, 1, true)
+  geo.translate(0, -len / 2, 0) // apex at the lamp
+  geo.rotateY(Math.PI)          // put the seam away from the camera
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color(color) }, uStrength: { value: 0 }, uLen: { value: len } },
+    vertexShader: BEAM_VERT, fragmentShader: BEAM_FRAG,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+  })
+  const m = new THREE.Mesh(geo, mat)
+  m.position.copy(pos)
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir.normalize())
+  m.renderOrder = 3
+  scene.add(m)
+  return m
+}
+
 function spot(pos, target, { intensity = 30, angle = 0.42, penumbra = 0.7, color = 0xffd9b0, shadow = false } = {}) {
   const s = new THREE.SpotLight(color, intensity, 9, angle, penumbra, 2)
   s.position.copy(pos)
@@ -316,6 +364,7 @@ function spot(pos, target, { intensity = 30, angle = 0.42, penumbra = 0.7, color
   }
   scene.add(s, s.target)
   fixture(pos, target)
+  beams.push({ mesh: beam(pos, target, angle, color), light: s })
   return s
 }
 
@@ -365,7 +414,7 @@ function buildRail(imgs) {
 
   const ls = [1.0, -0.85, -2.7].map((z, k) => spot(
     new THREE.Vector3(-1.05, H - 0.1, z + 0.6), new THREE.Vector3(-2.15, 1.25, z),
-    { intensity: LOW ? 34 : 38, angle: 0.5, shadow: k !== 1 }
+    { intensity: LOW ? 34 : 38, angle: 0.5, shadow: k === 1 }
   ))
   zones.push({
     id: col.id, label: col.label, href: `showroom.html?c=${col.id}`,
@@ -381,7 +430,7 @@ let video = null, filmCanvas = null, filmTex = null, filmT = 0
 function buildRight(imgs) {
   const col = COLLECTIONS.find((c) => c.type === 'wall')
   const x = HALF_W - 0.035
-  const zs = [-0.55, -1.75, -2.95]
+  const zs = [-2.95, -1.75, -0.55] // piece 01 on the left as you face the wall
   col.items.forEach((data, i) => {
     const img = imgs[data.img]
     const [x0, y0, x1, y1] = data.box
@@ -435,16 +484,111 @@ function buildRight(imgs) {
   screen.position.set(x - 0.02, 1.55, 1.35)
   screen.rotation.y = -Math.PI / 2
   scene.add(screen)
+  // the title above the screen
+  const title = textPlane('SFILATA BOLLA', { font: '600 64px ui-monospace, Menlo, monospace', color: 'rgba(255,70,62,1)', height: 0.13, align: 'center', glow: 14 })
+  title.material.color.setRGB(2.2, 1.2, 1.2)
+  title.position.set(x - 0.03, 1.55 + SH / 2 + 0.16, 1.35)
+  title.rotation.y = -Math.PI / 2
+  scene.add(title)
+  const play = textPlane('▶  PLAY WITH SOUND', { height: 0.05, align: 'center', color: 'rgba(242,238,232,0.75)' })
+  play.position.set(x - 0.03, 1.55 - SH / 2 - 0.1, 1.35)
+  play.rotation.y = -Math.PI / 2
+  scene.add(play)
   const glow = new THREE.PointLight(0xbfd4ff, 1.2, 2.6, 2)
   glow.position.set(x - 0.6, 1.5, 1.35)
   scene.add(glow)
 
+  zones.push({
+    id: 'film', label: 'Sfilata Bolla', box: new THREE.Box3(new THREE.Vector3(1.9, 1.0, 0.5), new THREE.Vector3(HALF_W, 2.15, 2.2)),
+    lights: [glow], base: [1.2],
+  })
   const ls = zs.map((z) => spot(new THREE.Vector3(1.05, H - 0.1, z + 0.5), new THREE.Vector3(2.25, 1.4, z), { intensity: LOW ? 16 : 18, angle: 0.34 }))
   zones.push({
     id: col.id, label: col.label, href: `showroom.html?c=${col.id}`,
     box: new THREE.Box3(new THREE.Vector3(1.6, 0.7, -3.6), new THREE.Vector3(HALF_W, 2.2, 0.1)),
     lights: ls, base: ls.map((l) => l.intensity), focus: new THREE.Vector3(0.3, 1.45, -1.2), look: new THREE.Vector3(2.3, 1.4, -2.0),
   })
+}
+
+/* =========================================================
+   Realism: soft shadow where surfaces meet, dust in the light
+   ========================================================= */
+function shadeTexture() {
+  const c = document.createElement('canvas')
+  c.width = 4; c.height = 128
+  const g = c.getContext('2d')
+  const grad = g.createLinearGradient(0, 0, 0, 128)
+  grad.addColorStop(0, 'rgba(0,0,0,0.62)')
+  grad.addColorStop(0.35, 'rgba(0,0,0,0.22)')
+  grad.addColorStop(1, 'rgba(0,0,0,0)')
+  g.fillStyle = grad
+  g.fillRect(0, 0, 4, 128)
+  const t = new THREE.CanvasTexture(c)
+  return t
+}
+function buildShade() {
+  const tex = shadeTexture()
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide })
+  const depth = FRONT_Z - BACK_Z, midZ = (FRONT_Z + BACK_Z) / 2
+  // strip(width, height, position, rotation): the dark edge of the gradient sits on the corner
+  const strip = (w, h, pos, rot) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat)
+    m.position.copy(pos); m.rotation.set(rot[0], rot[1], rot[2], 'YXZ')
+    m.renderOrder = 2
+    scene.add(m)
+  }
+  for (const side of [-1, 1]) {
+    const x = side * (HALF_W - 0.004)
+    const face = side < 0 ? Math.PI / 2 : -Math.PI / 2
+    strip(depth, 0.5, new THREE.Vector3(x, 0.25, midZ), [Math.PI, face, 0])          // wall, above the floor
+    strip(depth, 0.6, new THREE.Vector3(x, H - 0.3, midZ), [0, face, 0])             // wall, under the ceiling
+    strip(depth, 0.55, new THREE.Vector3(side * (HALF_W - 0.275), 0.004, midZ), [-Math.PI / 2, side < 0 ? Math.PI / 2 : -Math.PI / 2, 0]) // floor, along the wall
+    strip(H, 0.5, new THREE.Vector3(side * (HALF_W - 0.25), H / 2, BACK_Z + 0.004), [0, 0, side < 0 ? Math.PI / 2 : -Math.PI / 2]) // back corners
+  }
+  strip(HALF_W * 2, 0.5, new THREE.Vector3(0, 0.25, BACK_Z + 0.004), [Math.PI, 0, 0])       // back wall, above the floor
+  strip(HALF_W * 2, 0.55, new THREE.Vector3(0, 0.004, BACK_Z + 0.275), [-Math.PI / 2, 0, 0]) // floor, along the back wall
+}
+
+let dust = null
+function buildDust() {
+  const n = LOW ? 160 : 420
+  const pos = new Float32Array(n * 3)
+  const seedv = new Float32Array(n)
+  for (let i = 0; i < n; i++) {
+    pos[i * 3] = (rnd() * 2 - 1) * (HALF_W - 0.2)
+    pos[i * 3 + 1] = 0.2 + rnd() * (H - 0.4)
+    pos[i * 3 + 2] = BACK_Z + 0.3 + rnd() * (FRONT_Z - BACK_Z - 0.6)
+    seedv[i] = rnd() * 100
+  }
+  const geo = new THREE.BufferGeometry()
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+  const c = document.createElement('canvas')
+  c.width = c.height = 32
+  const g = c.getContext('2d')
+  const grad = g.createRadialGradient(16, 16, 0, 16, 16, 16)
+  grad.addColorStop(0, 'rgba(255,240,220,1)')
+  grad.addColorStop(1, 'rgba(255,240,220,0)')
+  g.fillStyle = grad
+  g.fillRect(0, 0, 32, 32)
+  const mat = new THREE.PointsMaterial({
+    size: 0.014, map: new THREE.CanvasTexture(c), transparent: true, opacity: 0.38,
+    depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffe2c0,
+  })
+  dust = new THREE.Points(geo, mat)
+  dust.userData.base = pos.slice()
+  dust.userData.seed = seedv
+  scene.add(dust)
+}
+function stepDust(t) {
+  if (!dust || reduceMotion) return
+  const p = dust.geometry.attributes.position.array, b = dust.userData.base, sd = dust.userData.seed
+  for (let i = 0; i < sd.length; i++) {
+    const k = sd[i]
+    p[i * 3] = b[i * 3] + Math.sin(t * 0.11 + k) * 0.18
+    p[i * 3 + 1] = b[i * 3 + 1] + Math.sin(t * 0.07 + k * 1.7) * 0.25
+    p[i * 3 + 2] = b[i * 3 + 2] + Math.cos(t * 0.09 + k * 0.6) * 0.18
+  }
+  dust.geometry.attributes.position.needsUpdate = true
 }
 
 /* =========================================================
@@ -569,7 +713,7 @@ canvas.addEventListener('pointermove', (e) => {
     return
   }
   const z = zoneAt(e.clientX, e.clientY)
-  const g = z && z.id !== 'neon' ? garmentAt() : null
+  const g = z && z.id === WALLS_ID.rail ? garmentAt() : null
   brush(g, dx)
   setHover(z, e.clientX, e.clientY, g)
 })
@@ -603,7 +747,7 @@ addEventListener('pointerup', (e) => {
   }
   const z = zoneAt(e.clientX, e.clientY)
   if (!z) return
-  const g = z.id !== 'neon' ? garmentAt() : null
+  const g = z.id === WALLS_ID.rail ? garmentAt() : null
   if (g) { goWall('rail', g.z, { tour: false }); setTimeout(() => select(g), 700); return }
   enter(z)
 })
@@ -624,6 +768,10 @@ addEventListener('keydown', (e) => {
 })
 
 const pad2 = (n) => String(n).padStart(2, '0')
+if (isTouch) {
+  const hint = stage.querySelector('.room-scrollhint')
+  if (hint) hint.textContent = 'Swipe to look · tap a wall'
+}
 function pieceLabel(it) {
   const p = it.data.pieces
   return `${it.kind === 'garment' ? 'Look' : 'Piece'} ${pad2(it.index + 1)} · ${p[0].name}${p.length > 1 ? ` +${p.length - 1}` : ''}`
@@ -635,7 +783,7 @@ function setHover(z, x, y, g = null) {
   if (!label) return
   if (!z || isTouch) { label.hidden = true; return }
   label.hidden = false
-  label.textContent = z.piece ? `${pieceLabel(z.piece)} →` : g ? `${pieceLabel(g)} →` : `Enter ${z.label} →`
+  label.textContent = z.piece ? `${pieceLabel(z.piece)} →` : g ? `${pieceLabel(g)} →` : z.id === 'film' ? 'Play Sfilata Bolla with sound ▶' : `Enter ${z.label} →`
   label.style.transform = `translate(${x + 18}px, ${y + 14}px)`
 }
 
@@ -742,6 +890,8 @@ function step(dir) {
 }
 
 function enter(z) {
+  if (z.id === 'film') { openFilm(); return }
+  if (z === 'film') { openFilm(); return }
   if (z.id === 'neon') { goWall('rail', null, { tour: true }); return }
   goWall(z.id === WALLS_ID.rail ? 'rail' : 'bolla')
 }
@@ -749,6 +899,7 @@ const WALLS_ID = { rail: COLLECTIONS.find((c) => c.type === 'rail').id, bolla: C
 document.querySelectorAll('[data-room-enter]').forEach((b) => b.addEventListener('click', (e) => {
   e.preventDefault()
   const id = b.dataset.roomEnter
+  if (id === 'film') { openFilm(); return }
   if (id === 'all') goWall('rail', null, { tour: true })
   else goWall(id === WALLS_ID.rail ? 'rail' : 'bolla')
 }))
@@ -834,6 +985,36 @@ function renderPanel(it) {
 }
 
 /* =========================================================
+   Sfilata Bolla: the film, full screen, with sound
+   ========================================================= */
+const filmEl = $('room-film')
+if (filmEl) document.body.append(filmEl) // above the header, not inside the room's stacking context
+const filmVideo = $('room-film-video')
+let paused = false
+function openFilm() {
+  if (!filmEl) return
+  filmEl.hidden = false
+  paused = true // the room stops rendering while the film plays
+  if (video) video.pause()
+  filmVideo.muted = false
+  filmVideo.currentTime = 0
+  filmVideo.play().catch(() => {})
+  $('room-film-close').focus({ preventScroll: true })
+}
+function closeFilm() {
+  if (!filmEl || filmEl.hidden) return
+  filmVideo.pause()
+  filmEl.hidden = true
+  paused = false
+  clock.getDelta()
+  if (video) video.play().catch(() => {})
+  canvas.focus({ preventScroll: true })
+}
+$('room-film-close')?.addEventListener('click', closeFilm)
+filmEl?.addEventListener('click', (e) => { if (e.target === filmEl) closeFilm() })
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && filmEl && !filmEl.hidden) { e.stopImmediatePropagation(); closeFilm() } }, true)
+
+/* =========================================================
    Hotspots: real buttons pinned to points in the room
    ========================================================= */
 const spots = []
@@ -845,16 +1026,18 @@ function buildSpots() {
     { id: COLLECTIONS.find((c) => c.type === 'rail').id, at: new THREE.Vector3(RAIL_X + 0.1, RAIL_Y + 0.32, -0.85) },
     { id: COLLECTIONS.find((c) => c.type === 'wall').id, at: new THREE.Vector3(HALF_W - 0.05, 2.18, -1.75) },
     { id: 'neon', at: new THREE.Vector3(0, 2.52, BACK_Z + 0.35) },
+    { id: 'film', at: new THREE.Vector3(HALF_W - 0.05, 1.02, 1.0) },
   ]
   defs.forEach((d, i) => {
     const zone = zones.find((z) => z.id === d.id)
     if (!zone) return
     const col = COLLECTIONS.find((c) => c.id === d.id)
-    const count = col ? `${col.items.length} ${col.type === 'rail' ? 'looks' : 'pieces'}` : 'Walk the rail'
+    const count = col ? `${col.items.length} ${col.type === 'rail' ? 'looks' : 'pieces'}` : d.id === 'film' ? '▶ Play with sound' : 'Walk the rail'
     const el = document.createElement('button')
     el.type = 'button'
     el.className = 'room-spot'
     el.innerHTML = `<span class="room-spot-dot"></span><span class="room-spot-text"><b>${String(i + 1).padStart(2, '0')} · ${zone.label}</b><small>${count}</small></span>`
+    if (d.id === 'film') el.setAttribute('aria-label', 'Play Sfilata Bolla with sound')
     el.setAttribute('aria-label', `Enter ${zone.label}`)
     el.addEventListener('click', () => enter(zone))
     el.addEventListener('pointerenter', () => { hoverZone = zone; el.classList.add('is-hot') })
@@ -871,7 +1054,7 @@ function placeSpots(ui) {
   for (const s of spots) {
     _proj.copy(s.at).project(camera)
     const off = _proj.z > 1 || Math.abs(_proj.x) > 1.05 || Math.abs(_proj.y) > 1.05
-    const x = Math.min((_proj.x * 0.5 + 0.5) * w, w - s.el.offsetWidth + 11), y = (-_proj.y * 0.5 + 0.5) * h // keep the label on screen
+    const x = clamp((_proj.x * 0.5 + 0.5) * w, 14, w - s.el.offsetWidth + 6), y = (-_proj.y * 0.5 + 0.5) * h // keep the label on screen
     s.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`
     s.el.style.opacity = off || view.mode !== 'overview' ? 0 : (ui * intro).toFixed(3)
     s.el.style.pointerEvents = off || ui < 0.4 || view.mode !== 'overview' ? 'none' : 'auto'
@@ -898,7 +1081,7 @@ function focusPose(it, outPos, outQuat) {
 }
 let frame = 0
 // on slow machines: lower resolution first, then drop the bloom pass
-const govern = makeGovernor(composer, LOW ? 1.5 : 1.75, () => { composer = null })
+const govern = makeGovernor(composer, LOW ? 1 : 1.25, () => { composer = null })
 let time = 0, visible = true
 new IntersectionObserver(([en]) => { visible = en.isIntersecting }, { threshold: 0 }).observe(stage)
 
@@ -913,19 +1096,20 @@ function tick() {
   requestAnimationFrame(tick)
   const rawDt = clock.getDelta()
   const dt = Math.min(rawDt, 1 / 20)
-  if (!visible || document.hidden) return
+  if (!visible || document.hidden || paused) return
   govern(rawDt)
-  time += dt
-  intro = Math.min(1, intro + dt / 2.6)
+  const tdt = Math.min(rawDt, 0.12)
+  time += tdt
+  intro = Math.min(1, intro + tdt / 1.6)
   const ei = easeInOut(intro)
 
   // lights come on
-  const on = flicker(time - 0.3)
+  const on = flicker(time - 0.1)
   neonMats.forEach((m, i) => m.opacity = 1)
   neonMats[0].color.setRGB(2.2 * on, 1.6 * on, 1.6 * on)
   neonMats[1].color.setRGB(2.6 * on, 0.1 * on, 0.08 * on)
   if (lights.neon) lights.neon.intensity = 3.2 * on
-  const lightsOn = clamp((time - 0.9) / 1.2, 0, 1)
+  const lightsOn = clamp((time - 0.35) / 0.8, 0, 1)
   for (const z of zones) {
     const boost = z === hoverZone ? 1.5 : 1 - (view.selected ? 0.45 : 0)
     z.lights.forEach((l, i) => { if (l !== lights.neon) l.intensity = damp(l.intensity, z.base[i] * lightsOn * boost, 6, dt) })
@@ -954,15 +1138,17 @@ function tick() {
   // slow handheld drift
   if (!reduceMotion) { target.x += Math.sin(time * 0.31) * 0.05; target.y += Math.sin(time * 0.43) * 0.02 }
 
-  let speed = 3
+  let speed = 4.2
   if (view.mode === 'wall') {
     // stand in front of the wall, slide along it
     const W = WALLS[view.wall]
-    view.z = damp(view.z, view.tz, 4, dt)
+    view.z = damp(view.z, view.tz, 6.5, dt)
     const d = wallDistance()
     const small = camera.aspect < 1
     // keep the frame on the wall: the camera stops before the ends, the pieces at the ends sit off-centre
-    const m = Math.min(1.2, (W.zMax - W.zMin) / 2)
+    // how far the camera may travel: until the first / last piece sits fully in frame
+    const visHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * camera.aspect * d
+    const m = Math.min(Math.max(visHalf - 0.5, 0), (W.zMax - W.zMin) / 2)
     let zc = clamp(view.z, W.zMin + m, W.zMax - m), lookY = 1.38
     // a light-box in focus sits to the left of the panel (desktop) or above it (phone)
     if (view.selected && view.selected.kind === 'box') {
@@ -971,7 +1157,7 @@ function tick() {
     }
     target.set(W.x - W.side * d + cam.px * 0.08, 1.5 - cam.py * 0.04, zc)
     lookT.set(W.x, lookY, zc + cam.px * 0.1 * W.right)
-    speed = 2.6
+    speed = 4
   } else {
     view.z = view.tz
   }
@@ -1006,7 +1192,8 @@ function tick() {
   focusLight.position.copy(camera.position).add(_v3.set(0, 0.6, 0))
   focusLight.target.position.copy(cam.look)
   hemi.intensity = 0.22 * (1 - anyFocus * 0.4)
-  if ((frame++ & 1) === 0) renderer.shadowMap.needsUpdate = true
+  if ((frame++ % 3) === 0) renderer.shadowMap.needsUpdate = true
+  for (const b of beams) b.mesh.material.uniforms.uStrength.value = 0.0042 * b.light.intensity
   filmT += dt
   if (video && filmT > 1 / 24 && video.readyState >= 2) {
     filmT = 0
@@ -1057,6 +1244,7 @@ async function boot() {
   buildRail(imgs)
   buildRight(imgs)
   buildPitLights()
+  buildShade()
   buildSpots()
   // everything starts dark: the lights switch on in tick()
   for (const z of zones) z.lights.forEach((l) => { if (l !== lights.neon) l.intensity = 0 })
