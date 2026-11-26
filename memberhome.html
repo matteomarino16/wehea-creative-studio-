@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>WeheaCreativeStudio | Member</title>
+  <meta name="description" content="Wehea members area.">
+  <meta name="author" content="Wehea Creative Studio">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0a0908">
+  <link rel="canonical" href="https://weheacreativestudio.com/memberhome.html">
+  <meta property="og:title" content="WeheaCreativeStudio | Member">
+  <meta property="og:description" content="Wehea members area.">
+  <meta property="og:image" content="https://weheacreativestudio.com/og-image.jpg">
+  <meta property="og:url" content="https://weheacreativestudio.com/memberhome.html">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.png" type="image/png">
+  <link rel="shortcut icon" href="/favicon.ico" type="image/x-icon">
+  <link rel="apple-touch-icon" href="/favicon.png">
+  <link rel="manifest" href="manifest.json">
+  <link rel="preload" href="CONEGA.otf" as="font" type="font/otf" crossorigin>
+  <link rel="stylesheet" href="wehea.css">
+  <script type="module" src="wehea.js"></script>
+  <script src="cookie-consent.js" defer></script>
+</head>
+<body class="w-member">
+  <header class="w-header">
+    <a class="w-wordmark" href="home.html" aria-label="Wehea Creative Studio, home">Wehea</a>
+    <nav class="w-nav-inline" aria-label="Main"><a href="showroom.html">Showroom</a><a href="collezioni.html">Archive</a><a href="requests.html">Requests</a></nav>
+    <div class="w-actions">
+      <button class="w-button" type="button" data-search-open aria-expanded="false" aria-controls="w-search">Search</button>
+      <button class="w-button" type="button" data-menu-open aria-expanded="false" aria-controls="w-menu">Menu</button>
+    </div>
+  </header>
+  <div class="w-search" id="w-search" hidden>
+    <form action="collezioni.html" method="get" role="search">
+      <input type="search" name="q" placeholder="Search pieces..." aria-label="Search pieces" autocomplete="off">
+      <ul class="w-suggest"></ul>
+    </form>
+  </div>
+  <div class="w-menu" id="w-menu" role="dialog" aria-modal="true" aria-label="Menu" hidden>
+    <div class="w-menu-top">
+      <a class="w-wordmark" href="home.html">Wehea</a>
+      <button class="w-button" type="button" data-menu-close>Close</button>
+    </div>
+    <nav aria-label="Site">
+      <a class="w-menu-link" style="--i:0" href="home.html"><small>01</small>Atelier</a>
+      <a class="w-menu-link" style="--i:1" href="showroom.html"><small>02</small>Showroom</a>
+      <a class="w-menu-link" style="--i:2" href="collezioni.html"><small>03</small>Archive</a>
+      <a class="w-menu-link" style="--i:3" href="requests.html"><small>04</small>Requests</a>
+      <a class="w-menu-link" style="--i:4" href="memberhome.html" aria-current="page"><small>05</small>Member</a>
+      <a class="w-menu-link" style="--i:5" href="link.html"><small>06</small>Links</a>
+    </nav>
+    <div class="w-menu-foot w-label">
+      <span>Wehea Creative Studio / Handcrafted in Apulia</span>
+      <a href="faq.html">FAQ</a>
+      <a href="https://www.instagram.com/weheacreativestudio/" target="_blank" rel="noopener noreferrer">Instagram</a>
+    </div>
+  </div>
+
+  <main class="w-main w-page" style="min-height: 100svh; display:grid; place-items:center; padding-bottom: 80px">
+    <form class="w-card" id="loginForm" data-tilt="5" data-reveal style="width:min(440px, 100% - 32px); padding: clamp(24px, 4vw, 40px); text-align:center">
+      <div class="w-label" style="margin-bottom: 18px">Members only</div>
+      <div class="w-title w-neon" style="font-size: clamp(52px, 9vw, 84px); margin-bottom: 30px">Wehea</div>
+      <label class="w-field" style="text-align:left"><span class="w-label">Password</span>
+        <input type="password" id="passwordInput" class="w-input" autocomplete="current-password" required></label>
+      <button type="submit" class="w-button w-button--accent w-button--block">Enter</button>
+      <p class="w-label" id="errorMsg" role="alert" style="color: var(--accent-hot); min-height: 1.6em; margin: 14px 0 0"></p>
+    </form>
+  </main>
+  <script>
+    document.getElementById('loginForm').addEventListener('submit', function (e) {
+      e.preventDefault()
+      const password = document.getElementById('passwordInput').value
+      const errorMsg = document.getElementById('errorMsg')
+      if (password === 'wehea2026') {
+        sessionStorage.setItem('isMember', 'true')
+        window.location.href = 'member.html'
+      } else {
+        errorMsg.textContent = 'Incorrect password'
+        setTimeout(() => { errorMsg.textContent = '' }, 3000)
+      }
+    })
+  </script>
+</body>
+</html>

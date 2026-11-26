@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+
+  <!-- SEO Base -->
+  <title>WeheaCreativeStudio | Member Login</title>
+  <meta name="description" content="Member login for Wehea Creative Studio. Access exclusive content and your account.">
+  <meta name="keywords" content="member login, sign in, wehea creative studio">
+  <meta name="author" content="Wehea Creative Studio">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://weheacreativestudio.com/memberhome.html">
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="Wehea Creative Studio | Member Login">
+  <meta property="og:description" content="Member login for Wehea Creative Studio.">
+  <meta property="og:image" content="https://weheacreativestudio.com/og-image.jpg">
+  <meta property="og:url" content="https://weheacreativestudio.com/memberhome.html">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="en_US">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Wehea Creative Studio | Member Login">
+  <meta name="twitter:description" content="Member login for Wehea Creative Studio.">
+  <meta name="twitter:image" content="https://weheacreativestudio.com/og-image.jpg">
+
+  <!-- Favicons -->
+  <link rel="icon" href="/favicon.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="/favicon.png" type="image/png" sizes="16x16">
+  <link rel="shortcut icon" href="/favicon.ico" type="image/x-icon">
+
+  <!-- Apple Touch Icon -->
+  <link rel="apple-touch-icon" href="/favicon.png">
+
+  <!-- CSS -->
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    body.member-login-page {
+      background-color: #000;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      height: 100vh;
+      overflow: hidden;
+      margin: 0;
+      font-family: 'ConegaSite', system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+    }
+    .login-container {
+      text-align: center;
+      width: 100%;
+      max-width: 400px;
+      padding: 20px;
+    }
+    .login-logo {
+      width: 280px;
+      height: auto;
+      margin-bottom: 40px;
+    }
+    .login-form {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .login-input {
+      background: transparent;
+      border: 1px solid #333;
+      color: #fff;
+      padding: 15px;
+      font-size: 16px;
+      text-align: center;
+      outline: none;
+      transition: border-color 0.3s;
+    }
+    .login-input:focus {
+      border-color: #fff;
+    }
+    .login-btn {
+      background: #fff;
+      color: #000;
+      border: none;
+      padding: 15px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: opacity 0.3s;
+    }
+    .login-btn:hover {
+      opacity: 0.8;
+    }
+    .error-msg {
+      color: #ff4444;
+      font-size: 14px;
+      margin-top: 10px;
+      min-height: 20px;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .error-msg.visible {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body class="member-login-page">
+  <div class="login-container">
+    <a href="home.html">
+      <img src="logo3.gif" alt="Wehea Creative Studio" class="login-logo">
+    </a>
+    <form class="login-form" id="loginForm">
+      <input type="password" id="passwordInput" class="login-input" placeholder="ENTER PASSWORD" required>
+      <button type="submit" class="login-btn">ENTER</button>
+    </form>
+    <div class="error-msg" id="errorMsg">Incorrect password</div>
+  </div>
+
+  <script>
+    document.getElementById('loginForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const password = document.getElementById('passwordInput').value;
+      const errorMsg = document.getElementById('errorMsg');
+      
+      if (password === 'wehea2026') {
+        // Simple client-side redirection
+        // In a real app, you'd verify on server and set a session/token
+        sessionStorage.setItem('isMember', 'true');
+        window.location.href = 'member.html';
+      } else {
+        errorMsg.classList.add('visible');
+        setTimeout(() => {
+          errorMsg.classList.remove('visible');
+        }, 3000);
+      }
+    });
+  </script>
+</body>
+</html>

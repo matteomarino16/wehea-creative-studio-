@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>WeheaCreativeStudio</title>
+  <meta name="description" content="Wehea Creative Studio creates handcrafted pieces made in Apulia. Authentic Italian craftsmanship, natural materials and timeless design.">
+  <meta name="author" content="Wehea Creative Studio">
+  <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#0a0908">
+  <link rel="canonical" href="https://weheacreativestudio.com/">
+  <meta property="og:title" content="WeheaCreativeStudio">
+  <meta property="og:description" content="Wehea Creative Studio creates handcrafted pieces made in Apulia. Authentic Italian craftsmanship, natural materials and timeless design.">
+  <meta property="og:image" content="https://weheacreativestudio.com/og-image.jpg">
+  <meta property="og:url" content="https://weheacreativestudio.com/">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.png" type="image/png">
+  <link rel="shortcut icon" href="/favicon.ico" type="image/x-icon">
+  <link rel="apple-touch-icon" href="/favicon.png">
+  <link rel="manifest" href="manifest.json">
+  <link rel="preload" href="CONEGA.otf" as="font" type="font/otf" crossorigin>
+  <link rel="stylesheet" href="wehea.css">
+  <script type="module" src="wehea.js"></script>
+  <script src="cookie-consent.js" defer></script>
+  <script type="application/ld+json">
+    { "@context": "https://schema.org", "@type": "Organization", "name": "Wehea Creative Studio",
+      "url": "https://weheacreativestudio.com", "logo": "https://weheacreativestudio.com/logo3.gif",
+      "sameAs": ["https://www.instagram.com/weheacreativestudio/"] }
+  </script>
+  <link rel="preload" as="image" href="logo3.gif">
+  <link rel="prefetch" href="home.html">
+  <link rel="prefetch" href="tex-concrete.webp">
+  <link rel="modulepreload" href="room.js">
+  <link rel="modulepreload" href="wehea3d.js">
+  <style>
+    html, body { height: 100%; overflow: hidden; background: #000; }
+    .w-gate { position: fixed; inset: 0; display: grid; place-items: center; perspective: 900px; }
+    .w-gate-logo {
+      position: relative; display: block; width: min(56vw, 380px); cursor: pointer; border: 0; padding: 0; background: none;
+      animation: w-gate-in 1.6s var(--ease) both;
+      transition: transform 0.6s var(--ease);
+    }
+    .w-gate-logo::before {
+      content: ''; position: absolute; inset: -20%; z-index: -1; pointer-events: none;
+      background: radial-gradient(closest-side, rgba(229, 38, 44, 0.28), transparent 70%);
+      transition: opacity 0.6s; opacity: 0.7;
+    }
+    /* the gif sits on dark grey: screen + contrast melts it into the black page */
+    .w-gate-logo img { width: 100%; height: auto; mix-blend-mode: screen; filter: contrast(1.35) brightness(0.95); }
+    .w-gate-logo:hover { transform: scale(1.04); }
+    .w-gate-logo:hover::before { opacity: 1; }
+    @keyframes w-gate-in { from { opacity: 0; transform: translateZ(-300px); filter: blur(10px); } }
+    .w-gate-hint { position: fixed; left: 0; right: 0; bottom: max(28px, env(safe-area-inset-bottom)); text-align: center; opacity: 0; animation: w-gate-hint 1s var(--ease) 1.4s forwards; }
+    @keyframes w-gate-hint { to { opacity: 1; } }
+    /* the click: dive through the logo into the room */
+    body.is-entering .w-gate-logo { transform: scale(9) translateZ(200px); opacity: 0; transition: transform 1s cubic-bezier(.7,0,.3,1), opacity .8s ease .2s; }
+    body.is-entering .w-gate-hint { opacity: 0 !important; transition: opacity .3s; }
+  </style>
+</head>
+<body class="w-index">
+
+  <main class="w-gate">
+    <a class="w-gate-logo" href="home.html" id="gate" aria-label="Enter the Wehea atelier">
+      <img src="logo3.gif" alt="Wehea Creative Studio" fetchpriority="high" decoding="async">
+    </a>
+    <div class="w-gate-hint w-label">Click the logo to enter</div>
+  </main>
+  <script>
+    const gate = document.getElementById('gate')
+    if (matchMedia('(pointer: coarse)').matches) document.querySelector('.w-gate-hint').textContent = 'Tap the logo to enter'
+    gate.addEventListener('click', (e) => {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+      e.preventDefault()
+      document.body.classList.add('is-entering')
+      setTimeout(() => { location.href = gate.href }, 850)
+    })
+    addEventListener('pageshow', (e) => { if (e.persisted) document.body.classList.remove('is-entering') })
+  </script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>WeheaCreativeStudio | Showroom</title>
+  <meta name="description" content="Walk through the Wehea Creative Studio 3D showroom. Handcrafted pieces made in Apulia, hanging on the rail.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://weheacreativestudio.com/showroom.html">
+  <meta property="og:title" content="Wehea Creative Studio | Showroom">
+  <meta property="og:description" content="Walk through the Wehea 3D showroom.">
+  <meta property="og:image" content="https://weheacreativestudio.com/og-image.jpg">
+  <meta property="og:url" content="https://weheacreativestudio.com/showroom.html">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="/favicon.png">
+  <link rel="stylesheet" href="showroom.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="showroom.js"></script>
+</head>
+<body class="showroom">
+  <canvas id="sr-canvas" aria-label="Showroom 3D Wehea: trascina per muoverti lungo la barra, clicca un capo per vederlo da vicino"></canvas>
+
+  <div class="sr-vignette" aria-hidden="true"></div>
+  <div class="sr-grain" aria-hidden="true"></div>
+
+  <div class="sr-loader" id="sr-loader">
+    <img src="logo3.gif" alt="" class="sr-loader-logo">
+    <div class="sr-loader-bar"><span id="sr-loader-fill"></span></div>
+    <div class="sr-loader-label">Entering the showroom</div>
+  </div>
+
+  <header class="sr-top">
+    <a class="sr-back" href="home.html">&larr; Home</a>
+    <a href="home.html" class="sr-logo-link" aria-label="Home"><img src="logoleo.gif" alt="Wehea Creative Studio" class="sr-logo"></a>
+    <a class="sr-back sr-archive" href="collezioni.html">Archive view</a>
+  </header>
+
+  <button class="sr-close" id="sr-close" type="button" hidden>&larr; Back to showroom</button>
+
+  <aside class="sr-panel" id="sr-panel" aria-live="polite" hidden>
+    <div class="sr-panel-kicker" id="sr-panel-kicker"></div>
+    <h1 class="sr-panel-title" id="sr-panel-title"></h1>
+    <ul class="sr-pieces" id="sr-pieces"></ul>
+    <div class="sr-panel-status">On request &middot; handcrafted in Apulia</div>
+  </aside>
+
+  <footer class="sr-bottom">
+    <div class="sr-meta" id="sr-meta">Flagship / Showroom</div>
+    <nav class="sr-tabs" id="sr-tabs" aria-label="Collezioni"></nav>
+    <div class="sr-hint" id="sr-hint">Drag to walk &middot; click a piece</div>
+  </footer>
+
+  <noscript><p class="sr-noscript">Lo showroom 3D richiede JavaScript. <a href="collezioni.html">Vai all'archivio</a>.</p></noscript>
+  <div class="sr-fallback" id="sr-fallback" hidden>
+    <p>Il tuo dispositivo non supporta lo showroom 3D.</p>
+    <a href="collezioni.html">Vai all'archivio</a>
+  </div>
+</body>
+</html>
